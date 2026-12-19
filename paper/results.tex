@@ -1,0 +1,40 @@
+\section{Results on unseen systems}
+Draw independent $a,b,c$ uniformly on $[.75,1.24],[.23,.54],[.29,.68]$.
+The default is $aXI+bIX+cZZ$. Replace $ZZ$ by $XX$ for commuting
+systems. For close lines also replace $b,c$ by $a+.05b,.101+.02c$
+using the original draws. For aliasing add 2.7 to the default $a$.
+Replace both $X$ by $Z$ for nulls. In separate default arms attenuate
+expectations by $e^{-.009\,n_{\rm CX}}$ via random sign flips, or scale
+all angles by 1.12. Score against the intended Hamiltonian in both.
+Of 320 test targets, 12 lie within the in-band edge strips and 20
+exceed Nyquist. All remain in the denominator.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+&\multicolumn{3}{c}{Shot cap}&\multicolumn{3}{c}{CX cap}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& Matched & Hits & False & Matched & Hits & False\\
+\midrule
+\input{table}
+\end{tabular}
+\end{center}
+Entries are means per spectrum with channel RMS. Matched columns
+equalize false peaks at 0.25. Hits and false peaks use frozen tuning
+thresholds. Tuning selected four substeps under shots and one under CX.
+The paired matched differences for switching minus tuned single were
+$0.021$ $[-0.214,0.121]$ and $0.057$ $[-0.014,0.272]$.
+Intervals use the 2.5 and 97.5 percentiles of 400 paired resamples
+within families with tuning fixed. Replacing RMS by maximum gave
+$-0.007$ and $0.064$, and zero-step estimation gave $-0.036$ and
+$-0.014$. These secondary contrasts are exploratory.
+
+All 120 non-null cases switched under each cap. All 20 nulls repeated.
+The always-switch control therefore differed only on stationary signals,
+where both abstained. Under shots the frozen switch rule found 1.85
+of two default gaps on average but none under stochastic attenuation.
+Aliases and shared error each generated 0.80 false peaks per spectrum.
+Under CX, the switch rule's 1.107 hits at 0.279 false peaks fell to
+0.779 after matching. Small false-rate changes can cross many true
+peaks. Comparing frozen hits alone would overstate the gain.

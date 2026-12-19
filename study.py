@@ -1,7 +1,8 @@
 """Acquisition and scoring live outside the inference package."""
 import gzip
 import json
-import sys
+import ctypes as ct
+from pathlib import Path
 from time import perf_counter_ns
 import numpy as np
 from echoes import matrix, layer, cx, decision, N, DT
@@ -74,32 +75,25 @@ def shadows(terms,scale,noise,pai,unit,r):
             break
         times = np.tile(np.arange(N),size)
         n = len(times)
-        z = np.zeros((4,n),complex)
-        z[0] = 1
+        mass = np.empty((n,4))
         sign = np.ones(n)
-        counts = np.zeros(n,int)
-        for s in range((N-1)*k):
-            start = s//k+1
-            active = np.flatnonzero(times>=start)
-            for (p,a),(_,b,c,g) in zip(gates,probs):
-                if pai:
-                    draw = r.random(len(active))
-                    ix = active[draw<b+c]
-                    neg = draw[draw<b+c]<c
-                    ang = np.where(neg,np.pi,delta)*scale/2
-                    sign[ix[neg]] *= -1
-                else:
-                    ix,ang = active,a*scale
-                if 'I' not in p:
-                    counts[ix] += 2
-                v = z[:,ix]
-                z[:,ix] = np.cos(ang)*v-1j*np.sin(ang)*(mats[p]@v)
+        counts = np.zeros(n,np.int32)
+        codes = dict(XI=2,IX=1,XX=3,ZI=-2,IZ=-1,ZZ=-3)
+        args = [np.array([codes[p] for p,a in gates],np.int32),
+                np.array([a for p,a in gates],float),
+                np.array([b for p,b,c,g in probs]),
+                np.array([c for p,b,c,g in probs]),
+                r.random(int(times.sum())*12 if pai else 1),mass,sign,counts]
+        if len(gates)!=3 or N!=48 or k!=4:
+            raise ValueError("kernel expects three terms and 48 x 4 grid")
+        kernel().propagate(n,int(pai),ct.c_double(scale),ct.c_double(delta),
+                           *(ct.c_void_p(x.ctypes.data) for x in args))
         costs = (counts if unit=='cx' else np.ones(n,int)).reshape(-1,N).sum(1)
         take = int(np.sum(costs.cumsum()<=left))
         if not take:
             break
         used += int(costs[:take].sum())
-        bits = ((abs(z)**2).cumsum(0)<r.random(n)).sum(0)
+        bits = (mass.T.cumsum(0)[:3]<r.random(n)).sum(0)
         values = 1-2*np.array([bits//2,bits%2])
         values *= 1-2*(r.random((2,n))<(1-np.exp(-noise*counts))/2)
         mask = r.integers(3,size=(2,n))==0
@@ -114,14 +108,21 @@ def shadows(terms,scale,noise,pai,unit,r):
                 cx=int(counts.sum()),depth=int(counts.max()),gamma=float(gamma**((N-1)*k)))
 
 
-mats = {p:matrix(p) for p in ('XI','IX','ZI','IZ','XX','ZZ')}
+from functools import cache
+
+
+@cache
+def kernel():
+    lib = ct.CDLL(str(Path(__file__).with_name('kernel.so').resolve()))
+    lib.propagate.restype = None
+    return lib
 
 
 def acquire(i,seed,policy,unit):
     terms = system(i,seed)
     scale = 1.12 if families[i]=='shared' else 1.
     noise = .009 if families[i]=='stochastic' else 0.
-    r = np.random.default_rng([917,i,seed,policies.index(policy),int(unit=='cx')])
+    r = np.random.default_rng([917,i,seed,policies.index('adapt' if policy=='fixed' else policy),int(unit=='cx')])
     # Two known-state attempts, one with a cancelling CX pair. One lost readout.
     blocks = []
     left = caps[unit]-2
@@ -134,7 +135,7 @@ def acquire(i,seed,policy,unit):
             gates = layer(terms,k,order)
             depth = cx(gates)*k*(N-1)
             cost = N if unit=='shots' else depth*N//2
-            div = 2 if policy=='mix' else 3 if policy in ('repeat','adapt') else 1
+            div = 2 if policy=='mix' else 3 if policy in ('repeat','adapt','fixed') else 1
             n = left//cost
             if not stage:
                 n //= div
@@ -153,7 +154,7 @@ def acquire(i,seed,policy,unit):
             y = sums/np.maximum(num,1)
             if stage or div==1:
                 break
-            if policy=='mix' or (policy=='adapt' and decision(y,left,cost*4)=='change'):
+            if policy in ('mix','fixed') or (policy=='adapt' and decision(y,left,cost*4)=='change'):
                 k = 4
     return blocks
 
@@ -167,7 +168,7 @@ def unpack(blocks):
 
 
 def generate():
-    with gzip.open('outcomes.jsonl.gz','wt') as out:
+    with gzip.open('records.jsonl.gz','wt') as out:
         for seed in [*range(8),*range(100,120)]:
             for i in range(len(families)):
                 for unit in caps:

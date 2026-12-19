@@ -1,0 +1,56 @@
+\section{Uncertainty, resources and limitations}
+For selected matches, the fixed $\pm0.065$ band covered 74.3\%
+[69.0,80.2] under shots and 80.6\% [75.8,85.3] under CX for adaptive
+steps. Mean absolute error was 0.038 [0.034,0.043] and 0.035
+[0.032,0.038]. Abstention rates were 42.1\% [39.3,44.3] and 25.7\%
+[23.6,27.9]. These frozen-rule diagnostics condition localization on a
+successful match. They cannot quantify misassignment risk for a new line.
+
+Mean adaptive consumption was 1,106 shots and 144,708 CX under shots,
+1,271 shots and 106,034 CX under gates. Mean maximum serial CX depth
+was 336 versus 376 and 94 for the respective tuned singles. One-qubit
+operations, routing and communication are excluded. Depth is a logical
+two-qubit count along a serial circuit.
+
+\textbf{Randomized comparison.}
+Following the shadow approach \cite{chan,pages}, use $k=4$ and
+independent random local Pauli bases. For each $Z$ marginal retain
+three times its outcome for a matching basis and zero otherwise.
+For rotation angle $x=2|a_j|h$, choose
+$\Delta=\max(0.38,1.05\max_j x_j)$. The channel coefficients for
+$0,\Delta,\pi$ follow by matching sine, cosine and trace:
+\[
+ b=\sin x/\sin\Delta,\quad
+ c=(1-\cos x-b(1-\cos\Delta))/2,\quad (1-b-c,b,c).
+\]
+Sample by normalized absolute weight and multiply by sign and the
+product of norms. This recovers the finite Lie channel in expectation
+for fixed sample counts without errors. Stopping at the last affordable
+random sweep may bias this estimate. Maximum-time weights averaged
+$4.33\times10^{10}$, making late observations unstable. This is one
+angle schedule with two marginals, not a replication of a many-observable
+protocol or a general ranking.
+
+\textbf{Classical check.}
+Dense $4\times4$ diagonalization and projection took a median
+276 microseconds across 196 cases (central 95\% range 203 to 68,134).
+Mean shot-arm adaptive simulation took 14.1 ms and analysis 6.0 ms.
+Host contention was substantial. These timings give no scaling evidence.
+There was one noise realization per draw, no device execution and no
+independent hardware calibration.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\bibitem{chan} H. H. S. Chan, R. Meister, M. L. Goh and B. Koczor,
+Algorithmic Shadow Spectroscopy, \emph{PRX Quantum} 6, 010352 (2025).
+\href{https://doi.org/10.1103/PRXQuantum.6.010352}{doi:10.1103/PRXQuantum.6.010352}.
+\bibitem{rendon} G. Rendon, J. Watkins and N. Wiebe,
+Improved Accuracy for Trotter Simulations Using Chebyshev Interpolation,
+\emph{Quantum} 8, 1266 (2024).
+\href{https://doi.org/10.22331/q-2024-02-26-1266}{doi:10.22331/q-2024-02-26-1266}.
+\bibitem{pages} H. Pages, C. Kiumi, Y. Morohoshi, B. Koczor and K. Mitarai,
+Low-resource quantum energy gap estimation via randomization,
+\emph{Phys. Rev. Research} (2026).
+\href{https://doi.org/10.1103/mxgl-96mv}{doi:10.1103/mxgl-96mv}.
+\end{thebibliography}
+\endgroup

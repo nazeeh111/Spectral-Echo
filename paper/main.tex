@@ -1,0 +1,102 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in,letterpaper]{geometry}
+\usepackage{amsmath,booktabs}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\LARGE When should a spin spectrometer change\\[4pt] its product-formula step?}\\[8pt]
+{\large A paired simulation at fixed false peaks per spectrum}
+\end{center}
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+\section{What a change of step can identify}
+Set $\hbar=1$. For state $\psi$, Pauli observable $O$ and
+$H|j\rangle=E_j|j\rangle$, the oscillating signal is
+\[
+ y_O(t)-\bar y_O=\mathrm{Re}\sum_{\omega>0} A_{O,\omega}e^{-i\omega t},
+ \quad A_{O,\omega}=2\!\!\sum_{E_j-E_i=\omega}
+ \overline{\psi_i}\psi_j O_{ij}.
+\]
+A target must have $\max_O|A_{O,\omega}|\geq0.15$ after coherent summation
+(gaps rounded to eight decimals). This excludes dark transitions and avoids
+counting an observed degeneracy twice. Only the circuit generator knows
+the terms. The peak estimator sees time indices, channel estimates and
+step labels. Exact eigenvalues enter scoring and offline tuning only.
+
+For $H=aX+bZ$, let $r=\sqrt{a^2+b^2}$. The Lie step
+$e^{-iahX}e^{-ibhZ}$ has eigenphases $\pm\phi$ with
+$\cos\phi=\cos(ah)\cos(bh)$ by its trace. On the small-step branch,
+\[
+ \omega_h=2\phi/h=2r-\frac{a^2b^2}{3r}h^2+O(h^4).
+\]
+Thus changing $h$ to $h/4$ yields a leading difference of
+$15a^2b^2h^2/(48r)$ in magnitude. With $ab\ne0$, preparing the
+positive $Z$ eigenstate and reading $Z$ gives nonzero oscillation for
+small $h$. Repetition reduces shot noise but leaves this phase error.
+A resolvable contrast requires adequate time and signal strength.
+
+Conversely, for $H=\omega Z/2$ and $X$ preparation and readout, a shared
+field error $\delta Z/2$ gives $\cos[(\omega+\delta)t]$ at every step.
+Replacing $(\omega,\delta)$ by $(\omega+c,\delta-c)$ preserves every
+outcome probability, hence also every adaptive history by induction.
+An external reference or a bound on drift is necessary. Uniform sampling
+also folds $\omega$ and $2\pi/\Delta t-\omega$ for a cosine.
+\newpage
+\section{Acquisition and inference}
+All simulations use $|00\rangle$, $ZI,IZ$ and $t_j=j/2$, $0\leq j<48$.
+One interval contains $k=1,2,4$ Lie steps of length $h=1/(2k)$.
+Neither grid nor horizon changes. For $A,B,C$ in listed circuit order
+the symmetric step is $A/2,B/2,C,B/2,A/2$ in rotation time. The fourth
+order composes three symmetric steps with factors $s,1-2s,s$,
+$s=(2-2^{1/3})^{-1}$. Both use $k=1$. No gate cancellations are assumed.
+
+Each arm spends up to 1,152 attempts or 108,288 CX gates. Reserve two
+known-state attempts, one with a cancelling pair and a lost readout,
+without fitting a correction. Every two-site rotation uses two CX.
+A sweep visits all times once for one channel, costing 48 shots or
+$1128k$ times the CX count per step. Split sweeps as evenly as possible
+between channels. Stop when another scheduled sweep cannot fit.
+The fixed mixture spends about half on coarse sweeps and the rest at
+$k=4$. Adaptive arms begin with one third of affordable coarse sweeps
+(rounded down). Repetition assigns about three quarters of subsequent
+sweeps to the higher-variance channel. The step policy changes to four
+substeps if the largest non-DC pilot DFT magnitude times $2/48$ reaches
+0.32. Otherwise it repeats. The secondary always-change control shares
+pilot randomness and the switch split. We added it during acquisition
+to separate allocation ratio from feedback.
+
+For each setting average repetitions, demean each trace, apply a Hann
+window and pad to 384 samples. Scale Fourier magnitudes by twice the
+inverse window sum. Pool by channel RMS or maximum after averaging
+setting traces equally. A third estimator uses RMS after replacing the
+trace by $(4y_4-y_1)/3$ when both are present. This cancels a linear
+step term under a smooth expansion, a two-node alternative motivated
+by extrapolation work \cite{rendon}. Single-setting inputs pass through.
+
+Keep local maxima in descending strength with spacing
+$R=2\pi/24$, excluding frequencies within $R$ of zero or Nyquist.
+This edge exclusion was implemented before testing but omitted from
+the design note. Suppressed maxima are unresolved. Padding refines
+the search grid only. Match in ascending order to the first available
+target within 0.13. This greedy assignment maximizes cardinality since
+crossings can be uncrossed and the earliest feasible pair leaves the
+largest suffix. No target can lie within tolerance of two retained peaks.
+
+For each family use eight tuning and twenty unseen parameter draws.
+Tune each threshold for most hits at $\leq0.25$ false peaks per spectrum,
+breaking ties toward higher thresholds. Select the best Lie setting on
+tuning hits, favoring fewer steps on ties. Separately randomize between
+adjacent held-out thresholds bracketing 0.25 false peaks, taking the
+upper hit count on plateaus. This descriptive comparison uses test
+labels and cannot choose a deployment threshold.
+\newpage
+\input{results}
+\newpage
+\input{limits}
+\end{document}

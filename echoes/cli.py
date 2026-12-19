@@ -25,6 +25,9 @@ def plan(spec, rows):
         raise ValueError("use shots for zero-CX evolutions")
     left = budget
     signals = {}
+    sizes = {}
+    if spec.get('mode','pool') not in ('max','zero','pool'):
+        raise ValueError('bad estimator')
     sent = set()
     actions = []
     unresolved = []
@@ -64,11 +67,25 @@ def plan(spec, rows):
         left -= cost(k)*reps
         if k in signals:
             y = (signals[k]*pilot+y*reps)/(pilot+reps)
+        sizes[k] = sizes.get(k,0)+reps
         signals[k] = y
         pilot = reps
     if rows.keys()-sent:
         raise ValueError("unknown outcomes")
     result = infer(signals,spec.get('threshold',.25),spec.get('mode','pool')) if signals else dict(lines=[],unresolved=[])
+    if signals:
+        # Union over both possible fixed schedules, channels, frequencies
+        # and complex components, including the mean-subtraction projection.
+        w = np.hanning(N)
+        basis = np.exp(-2j*np.pi*np.outer(np.arange(4*N+1),np.arange(N))/(8*N))*w
+        basis = 2*(basis-basis.mean(axis=1,keepdims=True))/w.sum()
+        weights = [-1/3,4/3] if len(sizes)==2 and spec.get('mode')=='zero' else [1/len(sizes)]*len(sizes)
+        variance = sum(a*a/n for a,n in zip(weights,sizes.values()))
+        radius = np.sqrt(2*variance*np.log(8*len(obs)*len(basis)/.05)
+                         *np.max(np.sum(abs(basis)**2,axis=1)))
+        result['amplitude_radius_95'] = float(radius)
+        for line in result['lines']:
+            line['above_noise_bound'] = bool(line['amplitude']>radius)
     result['unresolved'].extend(unresolved)
     return dict(action='stop',history=actions,remaining=left,**result)
 
